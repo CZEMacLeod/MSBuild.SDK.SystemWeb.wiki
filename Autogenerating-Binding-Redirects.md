@@ -26,3 +26,36 @@ If you want this to happen automatically, you can add the following to your proj
 ```
 
 N.B. This may confuse your source code control and make VS always think your project is 'dirty' and cause recompiles as the file will be over-written on each compile.
+
+A more robust approach to updating only if there are changes would be something like
+
+```xml
+  <PropertyGroup>
+    <OverwriteAppConfigWithBindingRedirects>true</OverwriteAppConfigWithBindingRedirects>
+  </PropertyGroup>
+
+  <Target Name="UpdateConfigWithBindingRedirects" AfterTargets="AfterBuild" Condition="'$(OverwriteAppConfigWithBindingRedirects)'=='true'">
+    <ItemGroup>
+      <_DllConfig Remove="@(_DllConfig)" />
+      <_AppConfig Remove="@(_AppConfig)" />
+      <_ConfigFile Remove="@(_ConfigFileHash)" />
+      <_DllConfig Include="$(OutDir)$(AssemblyName).dll.config" />
+      <_AppConfig Include="web.config" />
+    </ItemGroup>
+    <GetFileHash Files="@(_DllConfig)">
+      <Output TaskParameter="Hash" PropertyName="_DllConfigHash" />
+      <Output TaskParameter="Items" ItemName="_DllConfigFileHash" />
+    </GetFileHash>
+    <GetFileHash Files="@(_AppConfig)">
+      <Output TaskParameter="Hash" PropertyName="_AppConfigHash" />
+      <Output TaskParameter="Items" ItemName="_AppConfigFileHash" />
+    </GetFileHash>
+    <ItemGroup>
+      <_ConfigFileHash Include="@(_DllConfigFileHash)" />
+      <_ConfigFileHash Include="@(_AppConfigFileHash)" />
+    </ItemGroup>
+    <Message Text="%(_ConfigFileHash.Identity): %(_ConfigFileHash.FileHash)" />
+    <Warning Text="Replacing web.config due to changes during compile - This should clear warning MSB3276 on next compile" File="web.config" Condition="'$(_DllConfigHash)'!='$(_AppConfigHash)'" />
+    <Copy SourceFiles="$(OutDir)$(AssemblyName).dll.config" DestinationFiles="web.config" Condition="'$(_DllConfigHash)'!='$(_AppConfigHash)'" />
+  </Target>
+```
