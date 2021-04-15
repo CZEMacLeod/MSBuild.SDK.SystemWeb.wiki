@@ -20,20 +20,14 @@ Alternatively, since the `.dll.config` file is based on your `web.config` file, 
 
 If you want this to happen automatically, you can add the following to your project file.
 ```xml
-  <Target Name="UpdateWebConfigBindingRedirects" AfterTargets="CopyFilesToOutputDirectory">
-    <Copy SourceFiles="$(OutDir)$(AssemblyName).dll.config" DestinationFiles="web.config" />
-  </Target>
-```
-
-N.B. This may confuse your source code control and make VS always think your project is 'dirty' and cause recompiles as the file will be over-written on each compile.
-
-A more robust approach to updating only if there are changes would be something like
-
-```xml
   <PropertyGroup>
     <OverwriteAppConfigWithBindingRedirects>true</OverwriteAppConfigWithBindingRedirects>
   </PropertyGroup>
+```
 
+This enables the following target in the SDK which will overwrite your web.config from the patched version if there are any changes.
+
+```xml
   <Target Name="UpdateConfigWithBindingRedirects" AfterTargets="AfterBuild" Condition="'$(OverwriteAppConfigWithBindingRedirects)'=='true'">
     <ItemGroup>
       <_DllConfig Remove="@(_DllConfig)" />
