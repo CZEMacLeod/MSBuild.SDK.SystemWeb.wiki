@@ -11,6 +11,7 @@ If you get the error `Warning MSB3276 Found conflicts between different versions
 ```xml
 <runtime>
     <assemblyBinding xmlns="urn:schemas-microsoft-com:asm.v1">
+        ...
     </assemblyBinding>
 </runtime>
 ```
